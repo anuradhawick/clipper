@@ -1,12 +1,73 @@
-use crate::utils::monitor_utils::move_to_active_monitor;
-use crate::{
-    error::{emit_backend_error, AppError, AppResult},
-    utils::monitor_utils::default_primary_monitor,
-};
+use crate::error::{emit_backend_error, AppError, AppResult};
+#[cfg(not(target_os = "linux"))]
+use crate::utils::monitor_utils::{default_primary_monitor, move_to_active_monitor};
+#[cfg(not(target_os = "linux"))]
 use mouse_position::mouse_position::Mouse;
 use tauri::{AppHandle, Manager};
-use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
+#[cfg(target_os = "linux")]
+use tauri_plugin_desktop_integration::DesktopIntegrationExt;
+#[cfg(not(target_os = "linux"))]
+use tauri_plugin_global_shortcut::ShortcutState;
+use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut};
 
+#[cfg(target_os = "linux")]
+pub fn register_global_shortcut(app: &AppHandle, global_shortcut_keys: Shortcut) -> AppResult<()> {
+    // The portal converter requires capitalized modifiers and letter/digit keys,
+    // rather than Shortcut's serialized form (e.g. "control+alt+KeyC").
+    let accelerator = global_shortcut_keys
+        .to_string()
+        .split('+')
+        .map(|part| {
+            match part {
+                "control" => "Ctrl",
+                "alt" => "Alt",
+                "shift" => "Shift",
+                "super" => "Super",
+                "Enter" => "Return",
+                "Backspace" => "BackSpace",
+                "ArrowLeft" => "Left",
+                "ArrowRight" => "Right",
+                "ArrowUp" => "Up",
+                "ArrowDown" => "Down",
+                other => other
+                    .strip_prefix("Key")
+                    .or_else(|| other.strip_prefix("Digit"))
+                    .unwrap_or(other),
+            }
+            .to_string()
+        })
+        .collect::<Vec<_>>()
+        .join("+");
+    let handle = app.clone();
+    app.register_shortcut(
+        "com.anuradhawick.clipper.toggle",
+        "Show or hide Clipper",
+        &accelerator,
+        move || {
+            if let Some(window) = handle.get_webview_window("main") {
+                let result = (|| -> tauri::Result<()> {
+                    if window.is_visible()? {
+                        window.hide()
+                    } else {
+                        window.show()?;
+                        window.set_focus()
+                    }
+                })();
+                if let Err(error) = result {
+                    let error = AppError::runtime(format!("Unable to toggle main window: {error}"));
+                    log::error!("{error}");
+                    emit_backend_error(&handle, &error);
+                }
+            }
+        },
+    );
+    if let Some(window) = app.get_webview_window("main") {
+        app.set_shortcut_window(&window);
+    }
+    Ok(())
+}
+
+#[cfg(not(target_os = "linux"))]
 pub fn register_global_shortcut(app: &AppHandle, global_shortcut_keys: Shortcut) -> AppResult<()> {
     // check if the global shortcut is already registered, avoid duplicate registration - which fails understandably
     if app.global_shortcut().is_registered(global_shortcut_keys) {

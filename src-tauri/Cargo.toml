@@ -35,6 +35,10 @@ scraper = "0.27.0"
 anyhow = "1.0.104"
 thiserror = "2.0.21"
 
+[target.'cfg(target_os = "linux")'.dependencies]
+tauri-plugin-desktop-integration = "=0.3.0"
+tauri-plugin-xdg-portal = "=0.3.0"
+
 # macos dependencies
 [target.'cfg(target_os = "macos")'.dependencies]
 objc = "0.2.7"

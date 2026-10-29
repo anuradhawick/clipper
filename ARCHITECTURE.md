@@ -28,6 +28,14 @@ Startup flow:
    is positioned on the active monitor, and is wired to drag/drop and tray events.
 4. Background tasks start for clipboard polling and internal bus subscribers.
 
+On Linux only, desktop-integration and xdg-portal 0.3.0 are initialized alongside
+the official global-shortcut plugin. Shortcut registration uses
+`DesktopIntegrationExt::register_shortcut` (X11 or Wayland portal) with the stable
+ID `com.anuradhawick.clipper.toggle`, then calls `set_shortcut_window` to start
+deferred portal binding. Its callback shows/hides the main window. Other platforms
+retain their existing registration path. Portal binding diagnostics, live
+reconfiguration/removal, and window-placement integration are not yet adapted.
+
 ## Backend Components
 
 | Component | File | Responsibility |

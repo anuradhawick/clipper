@@ -99,6 +99,12 @@ async fn main() {
     env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
     // define the builder
     let mut builder = tauri::Builder::default().plugin(tauri_plugin_os::init());
+    #[cfg(target_os = "linux")]
+    {
+        builder = builder
+            .plugin(tauri_plugin_desktop_integration::init())
+            .plugin(tauri_plugin_xdg_portal::init());
+    }
     builder = builder
         .manage(StartupError::default())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
