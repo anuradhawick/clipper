@@ -1,5 +1,5 @@
 use crate::error::{AppError, AppResult};
-use tauri::{AppHandle, LogicalPosition, Manager, Monitor, Position, WebviewWindow};
+use tauri::{AppHandle, LogicalPosition, Monitor, Position, WebviewWindow};
 
 pub const MAIN_WINDOW_WIDTH: f64 = 800.0;
 pub const MAIN_WINDOW_HEIGHT: f64 = 400.0;
