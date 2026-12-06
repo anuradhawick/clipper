@@ -21,7 +21,7 @@ arboard = "3.7.0"
 tokio = { version = "1.54.1", features = ["full"] }
 uuid = { version = "1.29.3", features = ["v4"] }
 sqlx = { version = "0.9.1", features = ["sqlite", "runtime-tokio", "tls-none"] }
-chrono = "0.4.45"
+jiff = "1.1"
 log = "0.4.35"
 tauri-plugin-log = "2.10.2"
 image = "0.25.10"

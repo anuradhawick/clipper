@@ -4,7 +4,7 @@ use crate::content_managers::message_bus::{AppMessage, SettingsUpdatedPayload};
 use crate::error::{with_error_event, AppError, AppResult};
 use crate::{content_managers::message_bus::MessageBus, AppHandle};
 use anyhow::Context;
-use chrono::Utc;
+use jiff::Timestamp;
 use regex::Regex;
 use serde::Serialize;
 use sqlx::{sqlite::SqlitePool, Row};
@@ -215,7 +215,7 @@ impl BookmarksManager {
                                         url: url.clone(),
                                         text: format!("{}\\n{}", title, description),
                                         image,
-                                        timestamp: Utc::now().to_rfc3339(),
+                                        timestamp: Timestamp::now().to_string(),
                                     }
                                 }
                                 Err(_) => {
@@ -225,7 +225,7 @@ impl BookmarksManager {
                                         url: url.clone(),
                                         text: "".to_string(),
                                         image: Vec::new(),
-                                        timestamp: Utc::now().to_rfc3339(),
+                                        timestamp: Timestamp::now().to_string(),
                                     }
                                 }
                             };
@@ -298,7 +298,7 @@ impl BookmarksManager {
         .bind(bookmark.url)
         .bind(bookmark.text)
         .bind(bookmark.image)
-        .bind(Utc::now().to_rfc3339())
+        .bind(Timestamp::now().to_string())
         .execute(&mut *transaction)
         .await?;
 
@@ -462,7 +462,7 @@ pub async fn bookmarks_update_entry(
             url: existing.url,
             text: format!("{}\n{}", title, description),
             image,
-            timestamp: Utc::now().to_rfc3339(),
+            timestamp: Timestamp::now().to_string(),
         };
         state.update(updated_bookmark.clone()).await?;
         let app_handle = state.app_handle.clone();

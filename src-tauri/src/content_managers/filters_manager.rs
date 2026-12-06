@@ -1,7 +1,7 @@
 use super::db::DbConnection;
 use super::message_bus::{AppMessage, FiltersUpdatedPayload, MessageBus};
 use crate::error::{with_error_event, AppError, AppResult};
-use chrono::Utc;
+use jiff::Timestamp;
 use regex::Regex;
 use serde::Serialize;
 use sqlx::{sqlite::SqlitePool, Row};
@@ -46,7 +46,7 @@ impl FiltersManager {
         )
         .bind(filter.id)
         .bind(filter.filter_regex)
-        .bind(Utc::now().to_rfc3339())
+        .bind(Timestamp::now().to_string())
         .execute(&self.pool)
         .await?;
         self.notify_filters_updated().await;

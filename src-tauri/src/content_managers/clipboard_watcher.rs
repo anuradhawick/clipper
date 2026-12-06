@@ -6,10 +6,10 @@ use crate::error::{with_error_event, AppError, AppResult};
 use anyhow::Context;
 use arboard::Clipboard;
 use arboard::ImageData;
-use chrono::Utc;
 use image::codecs::png::{PngDecoder, PngEncoder};
 use image::ImageDecoder;
 use image::ImageEncoder;
+use jiff::Timestamp;
 use regex::Regex;
 use sqlx::Row;
 use sqlx::SqlitePool;
@@ -228,7 +228,7 @@ impl ClipboardWatcher {
                             id: Uuid::new_v4().to_string(),
                             entry: text.as_bytes().to_vec(),
                             kind: ClipboardEventKind::Text,
-                            timestamp: Utc::now().to_rfc3339(),
+                            timestamp: Timestamp::now().to_string(),
                         };
                         log::info!("Clipboard text changed: {:#?}", entry.id);
                         // Push the new clipboard entry to open windows without waiting for a poll.
@@ -265,7 +265,7 @@ impl ClipboardWatcher {
                                 }
                             },
                             kind: ClipboardEventKind::Image,
-                            timestamp: Utc::now().to_rfc3339(),
+                            timestamp: Timestamp::now().to_string(),
                         };
                         log::info!("Clipboard image changed: Image hash - {:#?}", hash);
                         // Push the new clipboard entry to open windows without waiting for a poll.

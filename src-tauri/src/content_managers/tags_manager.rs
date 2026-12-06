@@ -1,6 +1,6 @@
 use super::db::DbConnection;
 use crate::error::{with_error_event, AppError, AppResult};
-use chrono::Utc;
+use jiff::Timestamp;
 use serde::Serialize;
 use sqlx::{sqlite::SqlitePool, Row};
 use std::sync::Arc;
@@ -50,7 +50,7 @@ impl TagsManager {
         .bind(item.id)
         .bind(item.tag)
         .bind(item.kind)
-        .bind(Utc::now().to_rfc3339())
+        .bind(Timestamp::now().to_string())
         .execute(&self.pool)
         .await?;
         self.notify_tags_updated();
@@ -68,7 +68,7 @@ impl TagsManager {
         )
         .bind(item.tag)
         .bind(item.kind)
-        .bind(Utc::now().to_rfc3339())
+        .bind(Timestamp::now().to_string())
         .bind(item.id)
         .execute(&self.pool)
         .await?;
@@ -140,7 +140,7 @@ impl TagsManager {
             .bind(tag_id)
             .bind(item_kind)
             .bind(item_id)
-            .bind(Utc::now().to_rfc3339())
+            .bind(Timestamp::now().to_string())
             .execute(&mut *transaction)
             .await?;
         }
@@ -176,7 +176,7 @@ impl TagsManager {
         .bind(tag_id)
         .bind(item_kind)
         .bind(item_id)
-        .bind(Utc::now().to_rfc3339())
+        .bind(Timestamp::now().to_string())
         .execute(&self.pool)
         .await?;
 

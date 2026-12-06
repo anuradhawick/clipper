@@ -1,7 +1,7 @@
 use super::db::DbConnection;
 use super::message_bus::{AppMessage, MessageBus};
 use crate::error::{with_error_event, AppError, AppResult};
-use chrono::Utc;
+use jiff::Timestamp;
 use serde::Serialize;
 use sqlx::{sqlite::SqlitePool, Row};
 use std::sync::Arc;
@@ -48,7 +48,7 @@ impl NotesManager {
         )
         .bind(note.id)
         .bind(note.entry)
-        .bind(Utc::now().to_rfc3339())
+        .bind(Timestamp::now().to_string())
         .bind(String::new())
         .execute(&self.pool)
         .await?;
@@ -66,7 +66,7 @@ impl NotesManager {
             "#,
         )
         .bind(note.entry)
-        .bind(Utc::now().to_rfc3339())
+        .bind(Timestamp::now().to_string())
         .bind(note.id)
         .execute(&self.pool)
         .await?;
