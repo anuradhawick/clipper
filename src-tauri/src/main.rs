@@ -90,21 +90,26 @@ fn create_main_window(app: &mut tauri::App) -> tauri::Result<WebviewWindow> {
         .build()
 }
 
+// Must stay a plain sync fn: CEF helper processes SIGTRAP if threads exist before CefExecuteProcess. https://v3.tauri.app/start/migrate/from-tauri-2
+#[tauri_runtime_cef::cef_entry_point]
+fn main() {
+    run_app();
+}
+
 #[tokio::main]
-async fn main() {
+async fn run_app() {
     // share the current runtime with Tauri
     tauri::async_runtime::set(tokio::runtime::Handle::current());
 
     #[cfg(target_os = "linux")]
     env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
     // define the builder
-    let mut builder = tauri::Builder::default().plugin(tauri_plugin_os::init());
-    #[cfg(target_os = "linux")]
-    {
-        builder = builder
-            .plugin(tauri_plugin_desktop_integration::init())
-            .plugin(tauri_plugin_xdg_portal::init());
-    }
+    // Cef::default() = Auto sandbox + out-of-process GPU; in-process GPU blacks out on hide→show under XWayland. https://crates.io/crates/tauri-runtime-cef
+    let cef_runtime = tauri_runtime_cef::Cef::default();
+    let mut builder = tauri::Builder::default()
+        .runtime(cef_runtime)
+        .plugin(tauri_plugin_os::init());
+    // Linux global shortcuts use tauri-plugin-global-shortcut (X11/XWayland).
     builder = builder
         .manage(StartupError::default())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())

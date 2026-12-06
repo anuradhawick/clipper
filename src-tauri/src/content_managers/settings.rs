@@ -120,11 +120,11 @@ impl SettingsManager {
         .await?;
 
         if settings.autolaunch {
-            self.app_handle.autolaunch().enable().map_err(|error| {
+            self.app_handle.autostart().enable().map_err(|error| {
                 AppError::RuntimeError(format!("Failed to enable autolaunch: {error}"))
             })?;
         } else {
-            self.app_handle.autolaunch().disable().map_err(|error| {
+            self.app_handle.autostart().disable().map_err(|error| {
                 AppError::RuntimeError(format!("Failed to disable autolaunch: {error}"))
             })?;
         }
@@ -183,7 +183,7 @@ impl SettingsManager {
             lighting: result.get("lighting"),
             clipboard_history_size: result.get("clipboardHistorySize"),
             bookmark_history_size: result.get("bookmarkHistorySize"),
-            autolaunch: self.app_handle.autolaunch().is_enabled().map_err(|error| {
+            autolaunch: self.app_handle.autostart().is_enabled().map_err(|error| {
                 AppError::RuntimeError(format!("Unable to read autolaunch state: {error}"))
             })?,
             global_shortcut: result.get("globalShortcut"),
