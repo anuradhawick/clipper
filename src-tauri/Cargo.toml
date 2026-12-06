@@ -10,29 +10,30 @@ edition = "2021"
 rust-version = "1.93.1"
 
 [build-dependencies]
-tauri-build = { version = "2.7.4", features = [] }
+# Stay on Tauri 2.12.x until tauri-plugin-desktop-integration moves off gdk 0.18 (Tauri 2.13 pulls gdk-sys 0.19).
+tauri-build = { version = "~2.7.6", features = [] }
 
 [dependencies]
 serde_json = "1.0.154"
 serde = { version = "1.0.229", features = ["derive"] }
-tauri = { version = "2.12.5", features = ["macos-private-api", "tray-icon"] }
-arboard = "3.6.1"
-tokio = { version = "1.53.3", features = ["full"] }
-uuid = { version = "1.28.0", features = ["v4"] }
-sqlx = { version = "0.9.0", features = ["sqlite", "runtime-tokio", "tls-none"] }
+tauri = { version = "~2.12.7", features = ["macos-private-api", "tray-icon"] }
+arboard = "3.7.0"
+tokio = { version = "1.54.1", features = ["full"] }
+uuid = { version = "1.29.3", features = ["v4"] }
+sqlx = { version = "0.9.1", features = ["sqlite", "runtime-tokio", "tls-none"] }
 chrono = "0.4.45"
-log = "0.4.34"
-tauri-plugin-log = "2.10.1"
+log = "0.4.35"
+tauri-plugin-log = "2.10.2"
 image = "0.25.10"
-tauri-plugin-opener = "2.7.2"
+tauri-plugin-opener = "2.7.3"
 mouse_position = "0.1.4"
 futures = "0.3.34"
-url = "2.5.8"
+url = "2.5.9"
 tauri-plugin-os = "2.4.0"
-regex = "1.13.1"
+regex = "1.13.2"
 reqwest = { version = "0.13.5", features = ["json"] }
-scraper = "0.27.0"
-anyhow = "1.0.104"
+scraper = "0.29.0"
+anyhow = "1.0.105"
 thiserror = "2.0.21"
 
 [target.'cfg(target_os = "linux")'.dependencies]
