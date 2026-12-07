@@ -66,7 +66,11 @@ pub fn move_to_active_monitor(
         let screen_width = monitor.size().width as f64 / monitor.scale_factor();
         let new_x = monitor.position().x as f64 / monitor.scale_factor() + screen_width / 2.0
             - MAIN_WINDOW_WIDTH / 2.0;
-        let new_y = monitor.position().y as f64 / monitor.scale_factor();
+        #[cfg(target_os = "macos")]
+        let top = monitor.work_area().position.y.max(monitor.position().y);
+        #[cfg(not(target_os = "macos"))]
+        let top = monitor.position().y;
+        let new_y = top as f64 / monitor.scale_factor();
 
         window
             .set_position(Position::Logical(LogicalPosition { x: new_x, y: new_y }))

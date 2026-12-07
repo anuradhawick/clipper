@@ -37,6 +37,9 @@ window queries do not block the shortcut callback. On Linux, shortcuts use
 `tauri-plugin-global-shortcut` through X11/XWayland; there is no native Wayland
 portal shortcut integration.
 
+Widget placement is centered at the monitor's top edge; on macOS it uses the
+work area's top edge to stay below the notch and menu bar.
+
 The tray offers Show/Hide, Manager, About (the author website), and Quit.
 Show/Hide and left-click toggle and reposition the widget. Manager creates the
 manager window or restores and focuses an existing one. Unknown menu IDs are
