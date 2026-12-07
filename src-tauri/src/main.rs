@@ -84,6 +84,7 @@ fn create_main_window(app: &mut tauri::App) -> tauri::Result<WebviewWindow> {
         .accept_first_mouse(true)
         .visible(false)
         .transparent(true)
+        .shadow(false)
         .resizable(false)
         .visible_on_all_workspaces(true)
         .skip_taskbar(true)
