@@ -6,7 +6,7 @@ authors = ["Anuradha Wickramarachchi <anuradhawick@gmail.com>"]
 license = "AGPL 3.0"
 repository = "https://github.com/anuradhawick/clipper"
 default-run = "app"
-edition = "2021"
+edition = "2024"
 rust-version = "1.95"
 
 [build-dependencies]

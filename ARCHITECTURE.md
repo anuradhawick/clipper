@@ -7,54 +7,40 @@ change.
 
 ## Runtime Shape
 
-Clipper is an Angular frontend hosted by a Tauri 3 backend (3.0.0-alpha.6)
-using the bundled Chromium/CEF webview runtime (`tauri-runtime-cef`
-3.0.0-alpha.7). Frontend services call Rust functions through Tauri commands
-registered in `src-tauri/src/main.rs`. The backend persists structured data in
-a SQLite database at `$HOME/clipper.db`, stores dropped files under
-`$HOME/clipper/`, and uses app-wide Tauri events to keep all open windows in
-sync.
+Clipper uses an Angular frontend and a Rust 2024/Tauri 3 backend with the
+bundled Chromium/CEF runtime. Dependency versions live in `src-tauri/Cargo.toml`.
+Frontend services invoke commands registered in `src-tauri/src/main.rs`;
+app-wide Tauri events synchronize open windows. SQLite data lives at
+`$HOME/clipper.db` and managed files under `$HOME/clipper/`.
 
-The entry point is split so CEF helper processes initialize before Tokio:
-`main()` is a plain synchronous `fn` carrying only
-`#[tauri_runtime_cef::cef_entry_point]` — it runs
-`tauri_runtime_cef::run_cef_helper_process()` and returns for Chromium's
-`--type=` helper processes — and the Tauri app itself runs in a separate
-`#[tokio::main] async fn run_app()`. Stacking `#[tokio::main]` onto the entry
-point creates Tokio worker threads before `CefExecuteProcess`, which kills
-Chromium's zygote children with int3 SIGTRAP on Linux (blank window, no
-renderer).
-
-The CEF runtime uses `Cef::default()`: the Auto sandbox policy (sandboxed
-zygote and renderers; seccomp filter mode confirmed on child processes) and an
-out-of-process GPU. Do not add `--in-process-gpu`: with in-process GPU the
-window renders black on every hide→show cycle under XWayland until an input
-event forces a frame; the out-of-process GPU renders immediately.
+The synchronous `main()` uses `#[tauri_runtime_cef::cef_entry_point]` to handle
+Chromium helper processes before starting Tokio in `run_app()`. Keep Tokio off
+`main()`: threads created before CEF helper initialization can crash Linux
+zygote processes. `Cef::default()` uses the Auto sandbox policy and an
+out-of-process GPU; in-process GPU causes black frames after hide/show under
+XWayland. The Linux development `chrome-sandbox` helper requires root ownership
+and mode `4755` when Chromium uses the setuid sandbox.
 
 Startup flow:
 
-1. `run_app()` configures the CEF runtime and Tauri plugins for OS integration,
-   global shortcuts, opening URLs/files, logging, autostart, and the system tray.
-2. `setup()` creates a `MessageBus`, opens the SQLite connection, runs SQLx
-  migrations, constructs all managers, and registers them with `app.manage`.
-  Pure service managers are registered directly; long-lived workers keep only
-  their mutable runtime state synchronized internally.
-3. `setup()` creates the main widget window programmatically. On macOS it sets
-   accessory activation before window creation so the floating widget can join
-   fullscreen Spaces, then applies native floating-window behavior; other
-   platforms use Tauri always-on-top behavior. The window skips the taskbar,
-   is positioned on the active monitor, and is wired to drag/drop and tray events.
-4. Background tasks start for clipboard polling and internal bus subscribers.
+1. `run_app()` configures CEF, plugins, commands, and window event handlers.
+2. The Tauri setup callback creates and positions the hidden main widget,
+   configures platform window behavior, and installs the tray. On macOS,
+   accessory activation is set before window creation and native floating
+   behavior is applied; other platforms use always-on-top behavior.
+3. A background `setup()` task creates the `MessageBus`, opens SQLite, runs
+   migrations, and registers managers with `app.manage`. Initial settings and
+   filters are loaded before clipboard and bookmark workers start.
 
-On Linux, global shortcuts use `tauri-plugin-global-shortcut` (the X11 path):
-`register_global_shortcut` in `content_managers/global_shortcut.rs` unregisters
-existing shortcuts and registers the configured hotkey, whose callback toggles
-the main window near the active monitor or mouse position.
-`tauri-plugin-desktop-integration` and `tauri-plugin-xdg-portal` were dropped
-for the Tauri 3 migration because they have no v3 alpha releases (they depend
-on Tauri 2 and cannot register on a Tauri 3 app). Linux therefore uses only
-`tauri-plugin-global-shortcut` (X11/XWayland). If those plugins publish Tauri 3
-releases, a Wayland portal shortcut path can be reintroduced.
+Global shortcuts toggle the widget on key release using `spawn_blocking` so
+window queries do not block the shortcut callback. On Linux, shortcuts use
+`tauri-plugin-global-shortcut` through X11/XWayland; there is no native Wayland
+portal shortcut integration.
+
+The tray offers Show/Hide, Manager, About (the author website), and Quit.
+Show/Hide and left-click toggle and reposition the widget. Manager creates the
+manager window or restores and focuses an existing one. Unknown menu IDs are
+ignored.
 
 ## Backend Components
 
@@ -72,9 +58,9 @@ releases, a Wayland portal shortcut path can be reintroduced.
 | Tags manager | `src-tauri/src/content_managers/tags_manager.rs` | Manages tag definitions and tag assignments for clipboard, bookmark, and note items. |
 | Files manager | `src-tauri/src/content_managers/files_manager.rs` | Copies dropped files/folders into `$HOME/clipper/`, lists managed files, and deletes one or all stored files. |
 | Global shortcut | `src-tauri/src/content_managers/global_shortcut.rs` | Registers the configured shortcut and toggles the widget window near the active monitor or mouse position. |
-| Window commands | `src-tauri/src/utils/window_commands.rs` | Hides the widget and creates or focuses manager and QR viewer windows. |
+| Window commands | `src-tauri/src/utils/window_commands.rs` | Hides the widget, creates or focuses the manager, and creates the QR viewer. |
 | Window handlers | `src-tauri/src/utils/window_handlers.rs` | Bridges native drag/drop lifecycle events to Angular and forwards dropped paths to `FilesManager`. |
-| Tray handlers | `src-tauri/src/utils/tray_handlers.rs` | Handles tray toggle, about, quit, and left-click widget visibility behavior. |
+| Tray handlers | `src-tauri/src/utils/tray_handlers.rs` | Handles widget visibility, opening the manager, the author website, and quit actions. |
 | Monitor utilities | `src-tauri/src/utils/monitor_utils.rs` | Finds the monitor for a point and repositions the widget window. |
 
 ## Persistence Ownership

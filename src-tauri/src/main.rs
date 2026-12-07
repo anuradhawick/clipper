@@ -5,42 +5,42 @@ mod content_managers;
 mod error;
 mod utils;
 
-use crate::error::{backend_read_startup_error, emit_backend_error, AppResult, StartupError};
+use crate::error::{AppResult, StartupError, backend_read_startup_error, emit_backend_error};
+use crate::utils::tray_handlers::TrayMenuItem;
 use content_managers::bookmarks_manager::{
-    bookmarks_delete_all, bookmarks_delete_one, bookmarks_read_entries, bookmarks_update_entry,
-    BookmarksManager,
+    BookmarksManager, bookmarks_delete_all, bookmarks_delete_one, bookmarks_read_entries,
+    bookmarks_update_entry,
 };
 use content_managers::clipboard_watcher::{
-    clipboard_add_entry, clipboard_delete_all_entries, clipboard_delete_one_entry,
-    clipboard_open_entry, clipboard_pause_watcher, clipboard_read_entries, clipboard_read_status,
-    clipboard_resume_watcher, ClipboardWatcher,
+    ClipboardWatcher, clipboard_add_entry, clipboard_delete_all_entries,
+    clipboard_delete_one_entry, clipboard_open_entry, clipboard_pause_watcher,
+    clipboard_read_entries, clipboard_read_status, clipboard_resume_watcher,
 };
-use content_managers::db::{db_delete_dbfile, db_get_dbfile_path, DbConnection};
+use content_managers::db::{DbConnection, db_delete_dbfile, db_get_dbfile_path};
 use content_managers::files_manager::{
-    files_delete_one_file, files_delete_storage_path, files_get_entries, files_get_storage_path,
-    FilesManager,
+    FilesManager, files_delete_one_file, files_delete_storage_path, files_get_entries,
+    files_get_storage_path,
 };
 use content_managers::filters_manager::{
-    filters_create_entry, filters_delete_all, filters_delete_one, filters_read_entries,
-    filters_update_entry, FiltersManager,
+    FiltersManager, filters_create_entry, filters_delete_all, filters_delete_one,
+    filters_read_entries, filters_update_entry,
 };
 use content_managers::notes_manager::{
-    notes_clipboard_add_entry, notes_create_entry, notes_delete_all_entries,
-    notes_delete_one_entry, notes_read_entries, notes_update_entry, NotesManager,
+    NotesManager, notes_clipboard_add_entry, notes_create_entry, notes_delete_all_entries,
+    notes_delete_one_entry, notes_read_entries, notes_update_entry,
 };
-use content_managers::settings::{settings_read, settings_update, SettingsManager};
+use content_managers::settings::{SettingsManager, settings_read, settings_update};
 use content_managers::tags_manager::{
-    tags_assign_item, tags_create_entry, tags_delete_one, tags_read_entries, tags_read_item_tags,
-    tags_read_items, tags_remove_item, tags_set_item_tags, tags_update_entry, TagsManager,
+    TagsManager, tags_assign_item, tags_create_entry, tags_delete_one, tags_read_entries,
+    tags_read_item_tags, tags_read_items, tags_remove_item, tags_set_item_tags, tags_update_entry,
 };
-use std::env;
 use std::sync::Arc;
-use tauri::menu::{MenuBuilder, MenuItemBuilder};
+use tauri::menu::MenuBuilder;
 use tauri::tray::TrayIconBuilder;
-use tauri::{async_runtime, AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder, async_runtime};
 use tauri_plugin_autostart::MacosLauncher;
 use utils::monitor_utils::{
-    default_primary_monitor, move_to_active_monitor, MAIN_WINDOW_HEIGHT, MAIN_WINDOW_WIDTH,
+    MAIN_WINDOW_HEIGHT, MAIN_WINDOW_WIDTH, default_primary_monitor, move_to_active_monitor,
 };
 use utils::tray_handlers::{handle_system_tray_icon_event, handle_system_tray_menu_event};
 use utils::window_commands::{window_hide, window_show_manager, window_show_qrviewer};
@@ -52,7 +52,7 @@ const FLOATING_WINDOW_LEVEL: i64 = 10_000;
 
 #[cfg(target_os = "macos")]
 fn apply_macos_specifics(window: &WebviewWindow) {
-    use objc::runtime::{Object, NO};
+    use objc::runtime::{NO, Object};
     use objc::{msg_send, sel, sel_impl};
 
     unsafe {
@@ -101,8 +101,6 @@ async fn run_app() {
     // share the current runtime with Tauri
     tauri::async_runtime::set(tokio::runtime::Handle::current());
 
-    #[cfg(target_os = "linux")]
-    env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
     // define the builder
     // Cef::default() = Auto sandbox + out-of-process GPU; in-process GPU blacks out on hide→show under XWayland. https://crates.io/crates/tauri-runtime-cef
     let cef_runtime = tauri_runtime_cef::Cef::default();
@@ -205,11 +203,13 @@ async fn run_app() {
                 window.set_always_on_top(true)?;
             }
             // create tray
-            let toggle = MenuItemBuilder::with_id("toggle", "Show/Hide").build(app)?;
-            let about = MenuItemBuilder::with_id("about", "About").build(app)?;
-            let quit = MenuItemBuilder::with_id("quit", "Quit").build(app)?;
             let menu = MenuBuilder::new(app)
-                .items(&[&toggle, &about, &quit])
+                .items(&[
+                    &TrayMenuItem::ShowHide.create_menu_item(app.handle())?,
+                    &TrayMenuItem::Manager.create_menu_item(app.handle())?,
+                    &TrayMenuItem::About.create_menu_item(app.handle())?,
+                    &TrayMenuItem::Quit.create_menu_item(app.handle())?,
+                ])
                 .build()?;
             let mut tray_builder = TrayIconBuilder::new()
                 .menu(&menu)

@@ -1,16 +1,61 @@
 use crate::{
-    error::{emit_backend_error, AppError},
-    utils::monitor_utils::{default_primary_monitor, move_to_active_monitor},
+    error::{AppError, emit_backend_error},
+    utils::{
+        monitor_utils::{default_primary_monitor, move_to_active_monitor},
+        window_commands::window_show_manager,
+    },
 };
 use mouse_position::mouse_position::Mouse;
-use tauri::tray::{MouseButton, MouseButtonState, TrayIcon};
-use tauri::{menu::MenuEvent, tray::TrayIconEvent};
 use tauri::{AppHandle, Manager, PhysicalPosition};
+use tauri::{
+    DynRuntime, Result,
+    menu::{MenuEvent, MenuItem},
+    tray::TrayIconEvent,
+};
+use tauri::{
+    menu::{MenuId, MenuItemBuilder},
+    tray::{MouseButton, MouseButtonState, TrayIcon},
+};
 use tauri_plugin_opener::OpenerExt;
 
+pub enum TrayMenuItem {
+    ShowHide,
+    Manager,
+    About,
+    Quit,
+}
+
+impl TrayMenuItem {
+    pub fn create_menu_item(self, app: &AppHandle) -> Result<MenuItem<DynRuntime>> {
+        match self {
+            Self::ShowHide => MenuItemBuilder::with_id("toggle", "Show/Hide").build(app),
+            Self::Manager => MenuItemBuilder::with_id("manager", "Manager").build(app),
+            Self::About => MenuItemBuilder::with_id("about", "About").build(app),
+            Self::Quit => MenuItemBuilder::with_id("quit", "Quit").build(app),
+        }
+    }
+}
+
+impl TryFrom<MenuId> for TrayMenuItem {
+    type Error = ();
+
+    fn try_from(value: MenuId) -> std::result::Result<Self, Self::Error> {
+        Ok(match value.as_ref() {
+            "toggle" => Self::ShowHide,
+            "manager" => Self::Manager,
+            "about" => Self::About,
+            "quit" => Self::Quit,
+            _ => return Err(()),
+        })
+    }
+}
+
 pub fn handle_system_tray_menu_event(app: &AppHandle, event: MenuEvent) {
-    match event.id.as_ref() {
-        "toggle" => {
+    let Ok(menu_item) = TrayMenuItem::try_from(event.id) else {
+        return;
+    };
+    match menu_item {
+        TrayMenuItem::ShowHide => {
             if let Some(window) = app.get_webview_window("main") {
                 let is_visible = match window.is_visible() {
                     Ok(value) => value,
@@ -78,10 +123,10 @@ pub fn handle_system_tray_menu_event(app: &AppHandle, event: MenuEvent) {
                 }
             }
         }
-        "quit" => {
+        TrayMenuItem::Quit => {
             app.exit(0);
         }
-        "about" => {
+        TrayMenuItem::About => {
             log::info!("Open author website");
             if let Err(e) = app
                 .opener()
@@ -90,7 +135,11 @@ pub fn handle_system_tray_menu_event(app: &AppHandle, event: MenuEvent) {
                 log::error!("Could not open author website {:?}", e);
             }
         }
-        _ => {}
+        TrayMenuItem::Manager => {
+            if let Err(err) = window_show_manager(app.clone()) {
+                log::error!("Could not open manager: {}", err);
+            }
+        }
     }
 }
 

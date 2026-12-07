@@ -1,4 +1,4 @@
-use crate::error::{with_error_event_sync, AppError, AppResult};
+use crate::error::{AppError, AppResult, with_error_event_sync};
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 use url::form_urlencoded;
 
@@ -14,33 +14,34 @@ pub fn window_hide(window: tauri::Window) -> AppResult<()> {
 #[tauri::command]
 pub fn window_show_manager(app_handle: AppHandle) -> AppResult<()> {
     with_error_event_sync(&app_handle, || {
-        if app_handle.get_webview_window("manager").is_none() {
-            let mut builder = WebviewWindowBuilder::new(
-                &app_handle,
-                "manager",
-                WebviewUrl::App("/manager".into()),
-            )
-            .title("Clipper Manager")
-            .inner_size(1024.0, 768.0)
-            .min_inner_size(1024.0, 768.0)
-            .resizable(true)
-            .always_on_top(false)
-            .focused(true)
-            .visible(true)
-            .visible_on_all_workspaces(false)
-            .center();
-
-            if let Some(icon) = app_handle.default_window_icon() {
-                builder = builder.icon(icon.clone()).map_err(AppError::from)?;
-            } else {
-                log::warn!("Default window icon unavailable for manager window");
-            }
-
-            let window = builder.build().map_err(AppError::from)?;
-
+        if let Some(window) = app_handle.get_webview_window("manager") {
+            window.unminimize()?;
             window.show()?;
             window.set_focus()?;
+            return Ok(());
         }
+        let mut builder =
+            WebviewWindowBuilder::new(&app_handle, "manager", WebviewUrl::App("/manager".into()))
+                .title("Clipper Manager")
+                .inner_size(1024.0, 768.0)
+                .min_inner_size(1024.0, 768.0)
+                .resizable(true)
+                .always_on_top(false)
+                .focused(true)
+                .visible(true)
+                .visible_on_all_workspaces(false)
+                .center();
+
+        if let Some(icon) = app_handle.default_window_icon() {
+            builder = builder.icon(icon.clone()).map_err(AppError::from)?;
+        } else {
+            log::warn!("Default window icon unavailable for manager window");
+        }
+
+        let window = builder.build().map_err(AppError::from)?;
+
+        window.show()?;
+        window.set_focus()?;
         Ok(())
     })
 }
