@@ -2,13 +2,13 @@ use super::db::DbConnection;
 use super::settings::SettingsEntry;
 use crate::content_managers::message_bus::AppMessage;
 use crate::content_managers::message_bus::MessageBus;
-use crate::error::{with_error_event, AppError, AppResult};
+use crate::error::{AppError, AppResult, with_error_event};
 use anyhow::Context;
 use arboard::Clipboard;
 use arboard::ImageData;
-use image::codecs::png::{PngDecoder, PngEncoder};
 use image::ImageDecoder;
 use image::ImageEncoder;
+use image::codecs::png::{PngDecoder, PngEncoder};
 use jiff::Timestamp;
 use regex::Regex;
 use sqlx::Row;
@@ -24,7 +24,7 @@ use std::io::Write;
 use std::sync::Arc;
 use std::time::Duration;
 use tauri::Emitter;
-use tauri::{self, async_runtime, AppHandle, State};
+use tauri::{self, AppHandle, State, async_runtime};
 use tauri_plugin_opener::OpenerExt;
 use tokio::sync::Mutex;
 use uuid::Uuid;
@@ -222,32 +222,32 @@ impl ClipboardWatcher {
             loop {
                 let value = clipboard.get_text();
                 // if value received
-                if let Ok(text) = value {
-                    if cloned_state.capture_text_change(&text).await {
-                        let entry = ClipboardEvent {
-                            id: Uuid::new_v4().to_string(),
-                            entry: text.as_bytes().to_vec(),
-                            kind: ClipboardEventKind::Text,
-                            timestamp: Timestamp::now().to_string(),
-                        };
-                        log::info!("Clipboard text changed: {:#?}", entry.id);
-                        // Push the new clipboard entry to open windows without waiting for a poll.
-                        if cloned_state
-                            .app_handle
-                            .emit("clipboard_entry_added", entry.clone())
-                            .is_err()
-                        {
-                            log::error!("Unable to emit: clipboard_entry_added");
-                        }
-                        if cloned_state.save(entry).await.is_err() {
-                            log::error!("Unable to save: clipboard_entry_added");
-                        }
-                        if bus
-                            .send(AppMessage::AddedToClipboard(text.clone()))
-                            .is_err()
-                        {
-                            log::error!("Unable to send message: AddedToClipboard");
-                        }
+                if let Ok(text) = value
+                    && cloned_state.capture_text_change(&text).await
+                {
+                    let entry = ClipboardEvent {
+                        id: Uuid::new_v4().to_string(),
+                        entry: text.as_bytes().to_vec(),
+                        kind: ClipboardEventKind::Text,
+                        timestamp: Timestamp::now().to_string(),
+                    };
+                    log::info!("Clipboard text changed: {:#?}", entry.id);
+                    // Push the new clipboard entry to open windows without waiting for a poll.
+                    if cloned_state
+                        .app_handle
+                        .emit("clipboard_entry_added", entry.clone())
+                        .is_err()
+                    {
+                        log::error!("Unable to emit: clipboard_entry_added");
+                    }
+                    if cloned_state.save(entry).await.is_err() {
+                        log::error!("Unable to save: clipboard_entry_added");
+                    }
+                    if bus
+                        .send(AppMessage::AddedToClipboard(text.clone()))
+                        .is_err()
+                    {
+                        log::error!("Unable to send message: AddedToClipboard");
                     }
                 };
                 let value = clipboard.get_image();

@@ -1,19 +1,19 @@
 use super::db::DbConnection;
 use super::settings::SettingsEntry;
 use crate::content_managers::message_bus::{AppMessage, SettingsUpdatedPayload};
-use crate::error::{with_error_event, AppError, AppResult};
-use crate::{content_managers::message_bus::MessageBus, AppHandle};
+use crate::error::{AppError, AppResult, with_error_event};
+use crate::{AppHandle, content_managers::message_bus::MessageBus};
 use anyhow::Context;
 use jiff::Timestamp;
 use regex::Regex;
 use serde::Serialize;
-use sqlx::{sqlite::SqlitePool, Row};
+use sqlx::{Row, sqlite::SqlitePool};
 use std::collections::HashSet;
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::{Arc, LazyLock};
-use tauri::async_runtime;
 use tauri::Emitter;
 use tauri::State;
+use tauri::async_runtime;
 use tokio::sync::Mutex;
 
 #[derive(Debug, Serialize, Clone)]
@@ -115,12 +115,12 @@ impl BookmarksManager {
                             continue;
                         }
                     };
-                    if let Some(node) = document.select(&sel).next() {
-                        if let Some(content) = node.value().attr("content") {
-                            let trimmed = content.trim();
-                            if !trimmed.is_empty() {
-                                return Some(trimmed.to_string());
-                            }
+                    if let Some(node) = document.select(&sel).next()
+                        && let Some(content) = node.value().attr("content")
+                    {
+                        let trimmed = content.trim();
+                        if !trimmed.is_empty() {
+                            return Some(trimmed.to_string());
                         }
                     }
                 }
@@ -152,16 +152,13 @@ impl BookmarksManager {
 
         // Fetch image after DOM is gone (no Send issues)
         let mut image_bytes = Vec::new();
-        if let Some(raw) = image_url_opt {
-            if let Ok(parsed) = reqwest::Url::parse(&raw).or_else(|_| base_url.join(&raw)) {
-                if let Ok(img_resp) = BOOKMARK_HTTP_CLIENT.get(parsed).send().await {
-                    if img_resp.status().is_success() {
-                        if let Ok(bytes) = img_resp.bytes().await {
-                            image_bytes = bytes.to_vec();
-                        }
-                    }
-                }
-            }
+        if let Some(raw) = image_url_opt
+            && let Ok(parsed) = reqwest::Url::parse(&raw).or_else(|_| base_url.join(&raw))
+            && let Ok(img_resp) = BOOKMARK_HTTP_CLIENT.get(parsed).send().await
+            && img_resp.status().is_success()
+            && let Ok(bytes) = img_resp.bytes().await
+        {
+            image_bytes = bytes.to_vec();
         }
 
         Ok((title, description, image_bytes))
