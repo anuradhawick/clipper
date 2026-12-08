@@ -1,4 +1,5 @@
 use crate::error::{AppError, AppResult, with_error_event_sync};
+use crate::utils::monitor_utils::center_window_on_primary_monitor;
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 use url::form_urlencoded;
 
@@ -18,6 +19,7 @@ pub fn window_show_manager(app_handle: AppHandle) -> AppResult<()> {
             window.unminimize()?;
             window.show()?;
             window.set_focus()?;
+            center_window_on_primary_monitor(&app_handle, &window)?;
             return Ok(());
         }
         let mut builder =
@@ -42,6 +44,7 @@ pub fn window_show_manager(app_handle: AppHandle) -> AppResult<()> {
 
         window.show()?;
         window.set_focus()?;
+        center_window_on_primary_monitor(&app_handle, &window)?;
         Ok(())
     })
 }

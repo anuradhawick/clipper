@@ -3,10 +3,10 @@ use super::global_shortcut::{register_global_shortcut, unregister_global_shortcu
 use crate::content_managers::message_bus::AppMessage;
 use crate::content_managers::message_bus::MessageBus;
 use crate::content_managers::message_bus::SettingsUpdatedPayload;
-use crate::error::{with_error_event, AppError, AppResult};
+use crate::error::{AppError, AppResult, with_error_event};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use sqlx::{sqlite::SqlitePool, Row};
+use sqlx::{Row, sqlite::SqlitePool};
 use std::str::FromStr;
 use std::sync::Arc;
 use tauri::{AppHandle, Emitter, State};

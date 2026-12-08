@@ -1,4 +1,4 @@
-use crate::error::{with_error_event, AppError, AppResult};
+use crate::error::{AppError, AppResult, with_error_event};
 use anyhow::Context;
 use sqlx::sqlite::{SqliteConnectOptions, SqlitePool, SqlitePoolOptions};
 use std::str::FromStr;

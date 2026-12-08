@@ -55,6 +55,38 @@ pub fn default_primary_monitor(app: &AppHandle) -> AppResult<Monitor> {
         .ok_or(AppError::IoError("Could not retrieve any monitor".into()))
 }
 
+/// Centers `window` on the primary monitor's work area.
+///
+/// Uses the window's actual outer size (title bar/borders included) and the
+/// primary monitor's work area, converted from physical to logical pixels. This
+/// is the same `set_position` mechanism the widget relies on (`move_to_active_monitor`),
+/// so it is honored by the X11/XWayland stack the manager window runs on.
+pub fn center_window_on_primary_monitor(app: &AppHandle, window: &WebviewWindow) -> AppResult<()> {
+    let monitor = default_primary_monitor(app)?;
+    let scale = monitor.scale_factor();
+
+    let outer_size = window
+        .outer_size()
+        .map_err(|error| AppError::runtime(format!("Unable to read outer size: {error}")))?;
+
+    let work_area = monitor.work_area();
+    let left = work_area.position.x as f64 / scale;
+    let top = work_area.position.y as f64 / scale;
+    let area_width = work_area.size.width as f64 / scale;
+    let area_height = work_area.size.height as f64 / scale;
+
+    let window_width = outer_size.width as f64 / scale;
+    let window_height = outer_size.height as f64 / scale;
+
+    let x = left + (area_width - window_width).max(0.0) / 2.0;
+    let y = top + (area_height - window_height).max(0.0) / 2.0;
+
+    window
+        .set_position(Position::Logical(LogicalPosition { x, y }))
+        .map_err(|error| AppError::runtime(format!("Unable to set position: {error}")))?;
+    Ok(())
+}
+
 pub fn move_to_active_monitor(
     _app: &AppHandle,
     window: &WebviewWindow,

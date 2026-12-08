@@ -1,4 +1,4 @@
-use serde::{ser::SerializeStruct, Serialize, Serializer};
+use serde::{Serialize, Serializer, ser::SerializeStruct};
 use std::future::Future;
 use std::sync::OnceLock;
 use tauri::{AppHandle, Emitter};

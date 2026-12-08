@@ -1,8 +1,8 @@
 use super::db::DbConnection;
-use crate::error::{with_error_event, AppError, AppResult};
+use crate::error::{AppError, AppResult, with_error_event};
 use jiff::Timestamp;
 use serde::Serialize;
-use sqlx::{sqlite::SqlitePool, Row};
+use sqlx::{Row, sqlite::SqlitePool};
 use std::sync::Arc;
 use tauri::{AppHandle, Emitter, State};
 use uuid::Uuid;

@@ -1,5 +1,5 @@
-use crate::error::{with_error_event, AppError, AppResult};
-use futures::{future::BoxFuture, FutureExt};
+use crate::error::{AppError, AppResult, with_error_event};
+use futures::{FutureExt, future::BoxFuture};
 use serde::Serialize;
 use std::{
     io,
